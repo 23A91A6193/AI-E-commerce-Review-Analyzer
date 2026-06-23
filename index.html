@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI E-Commerce Review Analyzer</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #f3f4f6; color: #1f2937; padding: 2rem; display: flex; justify-content: center; align-items: center; min-height: 100vh; flex-direction: column; }
+        .dashboard-container { background: #ffffff; width: 100%; max-width: 800px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); padding: 2.5rem; margin-bottom: 2rem; }
+        h1 { font-size: 1.8rem; color: #111827; margin-bottom: 0.5rem; text-align: center; }
+        .subtitle { color: #6b7280; font-size: 0.95rem; text-align: center; margin-bottom: 1.5rem; }
+        
+        .stats-section-title { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; color: #4b5563; margin-bottom: 0.5rem; text-align: left; }
+        .stats-wrapper { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+        .stats-subgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+        .stat-card { padding: 0.75rem; border-radius: 10px; text-align: center; font-weight: bold; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.04); }
+        .stat-pos { background-color: #ecfdf5; color: #047857; }
+        .stat-neg { background-color: #fef2f2; color: #b91c1c; }
+        .stat-neu { background-color: #fffbeb; color: #b45309; }
+        .stat-val { font-size: 1.2rem; display: block; margin-top: 0.2rem; }
+        
+        /* Latency Profiler Metrics Widgets */
+        .latency-banner-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+        .latency-pill-widget { display: flex; align-items: center; justify-content: space-between; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 12px; padding: 0.75rem 1rem; }
+        .latency-pill-title { font-size: 0.8rem; color: #6b7280; font-weight: 600; }
+        .latency-pill-value { font-size: 0.95rem; font-weight: 700; color: #111827; }
+        
+        .alignment-panel { background: #eef2ff; border: 1px dashed #6366f1; border-radius: 12px; padding: 1rem; margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; }
+        .alignment-text { font-size: 0.95rem; color: #3730a3; font-weight: 600; }
+        .alignment-badge { background: #4f46e5; color: white; padding: 0.4rem 0.8rem; border-radius: 8px; font-weight: 800; font-size: 1.1rem; }
+
+        .form-group { margin-bottom: 1.5rem; }
+        label { display: block; font-weight: 600; margin-bottom: 0.5rem; color: #374151; font-size: 0.9rem; }
+        textarea { width: 100%; height: 120px; padding: 1rem; border: 2px solid #e5e7eb; border-radius: 10px; resize: none; font-size: 1rem; transition: border-color 0.2s; }
+        textarea:focus { outline: none; border-color: #3b82f6; }
+        
+        .btn-group { display: flex; gap: 1rem; margin-bottom: 1rem; }
+        button { flex: 2; background: #3b82f6; color: white; border: none; padding: 1rem; font-size: 1rem; font-weight: 600; border-radius: 10px; cursor: pointer; transition: background 0.2s; }
+        button:hover { background: #2563eb; }
+        
+        .btn-utility { flex: 1; text-decoration: none; text-align: center; background: #9ca3af; color: white; padding: 1rem; font-weight: 600; border-radius: 10px; font-size: 0.9rem; transition: background 0.2s; }
+        .btn-utility:hover { background: #4b5563; }
+        .btn-danger { flex: 1; background: #ef4444; color: white; border: none; font-weight: 600; border-radius: 10px; font-size: 0.9rem; cursor: pointer; transition: background 0.2s; }
+        .btn-danger:hover { background: #dc2626; }
+
+        .hybrid-box { margin-top: 2rem; padding: 1.5rem; background: #f9fafb; border-radius: 12px; border: 1px solid #e5e7eb; }
+        .hybrid-title { font-size: 1.1rem; font-weight: 700; color: #111827; margin-bottom: 1rem; border-bottom: 2px solid #e5e7eb; padding-bottom: 0.5rem; }
+        .results-flex { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .engine-card { padding: 1rem; border-radius: 8px; border-top: 4px solid #3b82f6; background: white; box-shadow: 0 2px 5px rgba(0,0,0,0.03); display: flex; flex-direction: column; justify-content: space-between; }
+        .engine-card.ai-card { border-top-color: #8b5cf6; }
+        .engine-name { font-weight: 800; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: #6b7280; margin-bottom: 0.5rem; }
+        .ai-reason { font-size: 0.85rem; color: #4b5563; margin-top: 0.5rem; line-height: 1.3; font-style: italic; }
+        .latency-tag { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.75rem; color: #6b7280; margin-top: 1rem; font-weight: bold; background: #f3f4f6; padding: 0.2rem 0.5rem; border-radius: 6px; width: fit-content; }
+
+        .badge { display: inline-block; padding: 0.25rem 0.75rem; border-radius: 9999px; font-weight: 600; font-size: 0.85rem; }
+        .badge-positive { background: #d1fae5; color: #065f46; }
+        .badge-negative { background: #fee2e2; color: #991b1b; }
+        .badge-neutral { background: #fef3c7; color: #92400e; }
+        .badge-ai-pos { background: #ddd6fe; color: #5b21b6; }
+        .badge-ai-neg { background: #fce7f3; color: #9d174d; }
+        .badge-ai-neu { background: #e0f2fe; color: #0369a1; }
+        
+        .history-container { background: #ffffff; width: 100%; max-width: 800px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); padding: 2rem; }
+        .table-header-flex { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+        h2 { font-size: 1.3rem; color: #111827; }
+        
+        .filter-nav { display: flex; gap: 0.5rem; }
+        .filter-pill { display: inline-block; text-decoration: none; padding: 0.4rem 0.8rem; font-size: 0.85rem; font-weight: 600; border-radius: 8px; border: 1px solid #e5e7eb; color: #4b5563; background: #f3f4f6; transition: all 0.15s; }
+        .filter-pill:hover { background: #e5e7eb; }
+        .filter-pill.active { background: #4f46e5; color: white; border-color: #4f46e5; }
+        .filter-pill.mismatch-pill { background: #fff5f5; color: #c53030; border-color: #feb2b2; }
+        .filter-pill.mismatch-pill.active { background: #e53e3e; color: white; border-color: #e53e3e; }
+
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem; }
+        th, td { padding: 0.75rem; border-bottom: 1px solid #e5e7eb; }
+        th { background-color: #f9fafb; font-weight: 600; color: #4b5563; }
+        tr:hover { background-color: #f9fafb; }
+        .latency-column { font-family: 'Courier New', Courier, monospace; font-size: 0.8rem; color: #4b5563; }
+        .footer-note { text-align: center; color: #9ca3af; font-size: 0.8rem; margin-top: 2.5rem; width: 100%; }
+    </style>
+</head>
+<body>
+
+<div class="dashboard-container">
+    <h1>AI E-Commerce Review Analyzer</h1>
+    <p class="subtitle">Natural Language Processing Pipeline Dashboard — Section 23A91A6193</p>
+    
+    {% if stats and stats.total > 0 %}
+    <div class="stats-wrapper">
+        <!-- Local Engine Distribution -->
+        <div>
+            <p class="stats-section-title">⚙️ Rule-Based Engine Ratios</p>
+            <div class="stats-subgrid">
+                <div class="stat-card stat-pos">Positive <span class="stat-val">{{ stats.pos_percent }}%</span></div>
+                <div class="stat-card stat-neg">Negative <span class="stat-val">{{ stats.neg_percent }}%</span></div>
+                <div class="stat-card stat-neu">Neutral <span class="stat-val">{{ stats.neu_percent }}%</span></div>
+            </div>
+        </div>
+        
+        <!-- Gemini Engine Distribution -->
+        <div>
+            <p class="stats-section-title">☁️ Gemini Cloud AI Ratios</p>
+            <div class="stats-subgrid">
+                <div class="stat-card stat-pos" style="background:#f3e8ff; color:#6b21a8;">Positive <span class="stat-val">{{ stats.ai_pos_percent }}%</span></div>
+                <div class="stat-card stat-neg" style="background:#fdf2f8; color:#9d174d;">Negative <span class="stat-val">{{ stats.ai_neg_percent }}%</span></div>
+                <div class="stat-card stat-neu" style="background:#f0f9ff; color:#0369a1;">Neutral <span class="stat-val">{{ stats.ai_neu_percent }}%</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Latency Profiler Analytics Banners -->
+    <div class="latency-banner-grid">
+        <div class="latency-pill-widget">
+            <span class="latency-pill-title">⚙️ Avg. Local Latency</span>
+            <span class="latency-pill-value" style="color: #047857;">{{ stats.avg_local_latency }} ms</span>
+        </div>
+        <div class="latency-pill-widget">
+            <span class="latency-pill-title">☁️ Avg. Gemini Latency</span>
+            <span class="latency-pill-value" style="color: #4f46e5;">{{ stats.avg_ai_latency }} ms</span>
+        </div>
+    </div>
+
+    <!-- Alignment Congruence Index Banner -->
+    <div class="alignment-panel">
+        <div class="alignment-text">
+            <span>🧬 Hybrid NLP Engine Congruence alignment index</span>
+            <p style="font-size: 0.8rem; font-weight: normal; color: #4f46e5; margin-top: 0.15rem;">Tracks synchronization agreement consistency between local parser logic and Cloud generative models.</p>
+        </div>
+        <div class="alignment-badge">{{ stats.alignment_rate }}%</div>
+    </div>
+    {% endif %}
+
+    <form action="/analyze" method="POST">
+        <div class="form-group">
+            <label for="review">Enter Consumer Feedback Payload Log:</label>
+            <textarea id="review" name="review" placeholder="Type or paste customer review text parameters here..." required>{{ review_text if review_text and review_text != 'Empty Payload Logs Detected' }}</textarea>
+        </div>
+        
+        <div class="btn-group">
+            <button type="submit">Execute Stream Analysis</button>
+            <a href="/export" class="btn-utility">Export to CSV</a>
+            <button type="submit" formAction="/clear" class="btn-danger" onclick="return confirm('Mava, are you sure you want to clear all history review logs?')">Clear Logs</button>
+        </div>
+    </form>
+
+    {% if sentiment %}
+    <div class="hybrid-box">
+        <div class="hybrid-title">🧬 Dual-Engine Output Comparison Matrix</div>
+        <div style="margin-bottom: 1rem; font-size: 0.9rem;">
+            <strong>Raw Input Stream:</strong> <i style="color: #4b5563;">"{{ review_text }}"</i>
+        </div>
+        <div class="results-flex">
+            <!-- Local Engine Card -->
+            <div class="engine-card">
+                <div>
+                    <div class="engine-name">⚙️ Local Rule-Based Engine</div>
+                    {% if 'Positive' in sentiment %}
+                        <span class="badge badge-positive">{{ sentiment }}</span>
+                    {% elif 'Negative' in sentiment %}
+                        <span class="badge badge-negative">{{ sentiment }}</span>
+                    {% else %}
+                        <span class="badge badge-neutral">{{ sentiment }}</span>
+                    {% endif %}
+                </div>
+                <div class="latency-tag">⏱️ Speed: {{ current_local_latency }} ms</div>
+            </div>
+            
+            <!-- Gemini LLM Engine Card -->
+            <div class="engine-card ai-card">
+                <div>
+                    <div class="engine-name">☁️ Gemini Cloud AI Semantic Engine</div>
+                    {% if 'Positive' in ai_sentiment %}
+                        <span class="badge badge-ai-pos">Positive AI Vector 😊</span>
+                    {% elif 'Negative' in ai_sentiment %}
+                        <span class="badge badge-ai-neg">Negative AI Vector 😡</span>
+                    {% elif 'Neutral' in ai_sentiment %}
+                        <span class="badge badge-ai-neu">Neutral AI Vector 😐</span>
+                    {% else %}
+                        <span class="badge" style="background:#e5e7eb; color:#4b5563;">{{ ai_sentiment }}</span>
+                    {% endif %}
+                    <div class="ai-reason">"{{ ai_explanation }}"</div>
+                </div>
+                <div class="latency-tag" style="background: #eef2ff; color: #4f46e5;">⏱️ Speed: {{ current_ai_latency }} ms</div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+{% if history or filter == 'mismatches' %}
+<div class="history-container">
+    <div class="table-header-flex">
+        <h2>📊 Hybrid Audit Logs & Database Records</h2>
+        
+        <div class="filter-nav">
+            <a href="/?filter=all" class="filter-pill {% if filter == 'all' or not filter %}active{% endif %}">Show All</a>
+            <a href="/?filter=mismatches" class="filter-pill mismatch-pill {% if filter == 'mismatches' %}active{% endif %}">Discrepancies Only ⚠️</a>
+        </div>
+    </div>
+    
+    {% if history %}
+    <table>
+        <thead>
+            <tr>
+                <th>Review Snippet</th>
+                <th>Local Label</th>
+                <th>Gemini AI Label</th>
+                <th>Local Speed</th>
+                <th>AI Speed</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in history %}
+            <tr>
+                <td title="{{ item[0] }}">{{ item[0][:25] }}{% if item[0]|length > 25 %}...{% endif %}</td>
+                <td>
+                    {% if 'Positive' in item[2] %}
+                        <span style="color: #047857; font-weight: 600;">Positive</span>
+                    {% elif 'Negative' in item[2] %}
+                        <span style="color: #b91c1c; font-weight: 600;">Negative</span>
+                    {% else %}
+                        <span style="color: #b45309; font-weight: 600;">Neutral</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if 'Positive' in item[3] %}
+                        <span style="color: #6d28d9; font-weight: 600;">Positive (AI)</span>
+                    {% elif 'Negative' in item[3] %}
+                        <span style="color: #be185d; font-weight: 600;">Negative (AI)</span>
+                    {% elif 'Neutral' in item[3] %}
+                        <span style="color: #0369a1; font-weight: 600;">Neutral (AI)</span>
+                    else
+                        <span style="color: #4b5563;">{{ item[3] }}</span>
+                    {% endif %}
+                </td>
+                <td class="latency-column"><strong>{{ "%.3f"|format(item[6]) if item[6] else "0.0" }} ms</strong></td>
+                <td class="latency-column" style="color: #4f46e5;"><strong>{{ "%.1f"|format(item[7]) if item[7] else "0.0" }} ms</strong></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="text-align: center; color: #6b7280; padding: 2rem; font-style: italic;">No discrepancies found between local and cloud engines! The synchronization alignment index is currently at 100% agreement. 🎉</p>
+    {% endif %}
+</div>
+{% endif %}
+
+<p class="footer-note">Systems Engineering Analytics Log Portal | Confidential Assignment Data Sync</p>
+
+</body>
+</html>
